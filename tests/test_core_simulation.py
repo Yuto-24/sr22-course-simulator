@@ -255,6 +255,13 @@ class WindTests(CoreSimulationTestCase):
         self.assertEqual((vector.east_mps, vector.north_mps, vector.up_mps), (0.0, 0.0, 0.0))
         self.assertEqual(vector.horizontal_speed_mps, 0.0)
 
+    def test_meteorological_wind_rejects_negative_knots(self) -> None:
+        with self.assertRaises(ValidationError):
+            ConstantWind.from_meteorological_knots(
+                from_direction_deg_true=270.0,
+                speed_kt=-1.0,
+            )
+
     def test_meteorological_270_at_20_knots_blows_east(self) -> None:
         expected_speed = knots_to_metres_per_second(20.0)
         vector = ConstantWind.from_meteorological_knots(
