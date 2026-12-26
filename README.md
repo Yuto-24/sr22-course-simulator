@@ -304,7 +304,7 @@ print(result.ete_s)                                            # 45 秒
 - Course・Track・Heading は真北から時計回りのラジアン（0 以上 2π 未満）です。磁気偏差は適用しません。WCA は目標 Track から必要な Heading への最短の角度差で、右が正、左が負です。
 - 風向はシミュレータと共通の気象風 FROM です。例の東風は西へ吹き、機首を右へ向けて補正します。`WindProvider.velocity_at(position, altitude_m, time_s)` で取得した `WindVector` も使えます。鉛直成分は計算に含めません。
 - Track が既知なら `sr22_course_simulator.nav.solve_heading_for_ground_track(desired_track_true_rad=..., true_airspeed_mps=..., wind=...)` で風力三角形だけを解けます。レグの ETE は距離 ÷ GS です。
-- 距離ゼロや無効な TAS は `ValidationError`、横風成分の大きさが TAS を超える場合や進行方向の GS が正にならない場合は `UnsupportedModelError` になります。
+- 距離ゼロや無効な TAS は `ValidationError`、横風成分の大きさが TAS を超える場合や進行方向の GS が正にならない場合は `UnsupportedModelError` になります。斜めの航路への投影や風速の再合成では、TAS の浮動小数点間隔の 16 倍以内の差を丸め誤差として扱います。
 
 ### Source coverage
 

@@ -125,6 +125,35 @@ class NavLegTests(unittest.TestCase):
 
 
 class WindTriangleTests(unittest.TestCase):
+    def test_cardinal_tracks_preserve_adjacent_speed_limits(self) -> None:
+        below = math.nextafter(50.0, 0.0)
+        above = math.nextafter(50.0, math.inf)
+        for degrees, east, north in ((0, 0, 1), (90, 1, 0), (180, 0, -1), (270, -1, 0)):
+            with self.subTest(degrees=degrees):
+                track = math.radians(degrees)
+                headwind = WindVector(-below * east, -below * north)
+                crosswind = WindVector(below * north, -below * east)
+                for wind, gs in (
+                    (headwind, 50 - below),
+                    (crosswind, math.sqrt((50 - below) * (50 + below))),
+                ):
+                    result = solve_heading_for_ground_track(
+                        desired_track_true_rad=track, true_airspeed_mps=50, wind=wind,
+                    )
+                    self.assertTrue(math.isclose(result.ground_speed_mps, gs, rel_tol=1e-12))
+                with self.assertRaises(UnsupportedModelError):
+                    solve_heading_for_ground_track(
+                        desired_track_true_rad=track,
+                        true_airspeed_mps=50,
+                        wind=WindVector(above * north + east, -above * east + north),
+                    )
+
+    def test_overflowing_ground_speed_is_unsupported(self) -> None:
+        with self.assertRaisesRegex(UnsupportedModelError, "finite"):
+            solve_heading_for_ground_track(
+                desired_track_true_rad=0, true_airspeed_mps=1.7e308, wind=WindVector(0, 1.7e308),
+            )
+
     def test_rotating_limiting_crosswind_and_tailwind_preserves_progress(self) -> None:
         for degrees in (1, 4, 180, 270):
             track = math.radians(degrees)
@@ -151,7 +180,13 @@ class WindTriangleTests(unittest.TestCase):
                 self.assertEqual(triangle.wca_rad, 0.0)
 
     def test_projection_roundoff_is_not_forward_progress(self) -> None:
-        for track, direction, speed in ((0, 270, 50), (153, 63, 50), (63, 63, 50), (276.4, 6.4, 63)):
+        for track, direction, speed in (
+            (0, 270, 50),
+            (153, 63, 50),
+            (63, 63, 50),
+            (276.4, 6.4, 63),
+            (90, 120, 100 * 1852 / 3600),
+        ):
             wind = ConstantWind.from_meteorological(from_direction_deg_true=direction, speed_mps=speed)
             with self.subTest(track=track, direction=direction), self.assertRaises(UnsupportedModelError):
                 solve_heading_for_ground_track(
