@@ -276,6 +276,36 @@ POH の補間から得られる性能値と、学訓本文の Target / Control R
 - Trajectory の CSV export、Trajectory / Reference Path の KML 3D LineString export
 - AIP転記値を保持する`AirportSpec` / `RunwaySpec`、ARP非依存のRWY Center Point、RJFMの4本のMake-Circle Traffic Patternと高度付きGoogle Earth KML
 
+### NAV 直線レグと風力三角形
+
+`NavLeg(start, end)` は 2 点の `GeoPosition` から、既存の局地 ENU 近似で水平距離と真航路角（True Course）を求めます。風を変えてもこの地上経路は変わりません。TAS と風の水平成分をレグ全体で一定として、機体性能モデルや時間積分を使わずに計算できます。
+
+```python
+from sr22_course_simulator import GeoPosition
+from sr22_course_simulator.environment import ConstantWind
+from sr22_course_simulator.geometry import displace_position
+from sr22_course_simulator.nav import NavLeg
+from sr22_course_simulator.units import (
+    knots_to_metres_per_second, metres_per_second_to_knots, radians_to_degrees,
+)
+
+start = GeoPosition(31.0, 131.0)
+leg = NavLeg(start, displace_position(start, east_m=0, north_m=1852))
+wind = ConstantWind.from_meteorological_knots(from_direction_deg_true=90, speed_kt=60)
+result = leg.solve(true_airspeed_mps=knots_to_metres_per_second(100), wind=wind.vector)
+triangle = result.triangle
+print(leg.distance_m, radians_to_degrees(leg.course_true_rad))  # 約 1852 m、000°T
+print(radians_to_degrees(triangle.wca_rad))                    # 約 +36.87°
+print(radians_to_degrees(triangle.required_heading_true_rad))  # 約 036.87°T
+print(metres_per_second_to_knots(triangle.ground_speed_mps))   # 80 kt
+print(result.ete_s)                                            # 45 秒
+```
+
+- Course・Track・Heading は真北から時計回りのラジアン（0 以上 2π 未満）です。磁気偏差は適用しません。WCA は目標 Track から必要な Heading への最短の角度差で、右が正、左が負です。
+- 風向はシミュレータと共通の気象風 FROM です。例の東風は西へ吹き、機首を右へ向けて補正します。`WindProvider.velocity_at(position, altitude_m, time_s)` で取得した `WindVector` も使えます。鉛直成分は計算に含めません。
+- Track が既知なら `sr22_course_simulator.nav.solve_heading_for_ground_track(desired_track_true_rad=..., true_airspeed_mps=..., wind=...)` で風力三角形だけを解けます。レグの ETE は距離 ÷ GS です。
+- 距離ゼロや無効な TAS は `ValidationError`、横風成分の大きさが TAS を超える場合や進行方向の GS が正にならない場合は `UnsupportedModelError` になります。斜めの航路への投影や風速の再合成では、TAS の浮動小数点間隔の 16 倍以内の差を丸め誤差として扱います。
+
 ### Source coverage
 
 原資料を確認し、次を実装へ反映しています。
