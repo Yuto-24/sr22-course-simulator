@@ -56,4 +56,4 @@ class NavLegSolution:
     @property
     def ete_s(self) -> float:
         """Estimated time en route in seconds at the solved ground speed."""
-        return self.leg.distance_m / self.triangle.ground_speed_mps
+        return self.triangle.time_for_distance_s(self.leg.distance_m)

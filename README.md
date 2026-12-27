@@ -306,6 +306,31 @@ print(result.ete_s)                                            # 45 秒
 - Track が既知なら `sr22_course_simulator.nav.solve_heading_for_ground_track(desired_track_true_rad=..., true_airspeed_mps=..., wind=...)` で風力三角形だけを解けます。レグの ETE は距離 ÷ GS です。
 - 距離ゼロや無効な TAS は `ValidationError`、横風成分の大きさが TAS を超える場合や進行方向の GS が正にならない場合は `UnsupportedModelError` になります。斜めの航路への投影や風速の再合成では、TAS の浮動小数点間隔の 16 倍以内の差を丸め誤差として扱います。
 
+### NAV Cut Angle
+
+[共通 Notebook](notebooks/nav_intercept.ipynb) の入力セルを編集して上から実行すると、合流点・距離・飛行時間と平面図を確認できます。[JupyterLab の操作手順](docs/notebook-workflow.md#nav-cut-angle)も参照してください。以下は架空の例で、実運航の判断には使用できません。
+
+```python
+import math
+from sr22_course_simulator import GeoPosition
+from sr22_course_simulator.environment import ConstantWind
+from sr22_course_simulator.nav import NavLeg, solve_intercept
+from sr22_course_simulator.units import knots_to_metres_per_second
+
+leg = NavLeg(GeoPosition(10, 20), GeoPosition(10.070, 20.070))
+cut = solve_intercept(
+    reference_leg=leg, cut_start=GeoPosition(10.025, 19.995),
+    cut_angle_rad=math.radians(30), true_airspeed_mps=knots_to_metres_per_second(100),
+    wind=ConstantWind.from_meteorological_knots(from_direction_deg_true=120, speed_kt=20).vector,
+)
+print(math.degrees(leg.course_true_rad), math.degrees(cut.triangle.desired_track_true_rad))
+print(cut.intercept, cut.distance_m, cut.ete_s)  # 約 107.1 秒
+```
+
+Cut Angle は基準レグの真航路角から合流までの対地航跡へ測ります。時計回りが正（左側から合流）、反時計回りが負（右側から合流）で、絶対値は 0° 超 180° 未満です。風による WCA・TH・GS は上の直線レグと同じ `triangle` から取得できます。
+
+既定では両端を含むレグ上への合流だけを許可し、`extend_course=True` で終点の先も許可します。平行、すでに航路上、進行方向の後方、許可範囲外の交点は `ValidationError` になります。旋回時間は含みません。
+
 ### Source coverage
 
 原資料を確認し、次を実装へ反映しています。

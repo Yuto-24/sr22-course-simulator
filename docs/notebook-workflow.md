@@ -59,7 +59,15 @@ URL を開き、`spiral_descent_walkthrough.ipynb` を選択します。終了�
 Notebook の entrypoint は起動時に `JUPYTER_TOKEN` の非空を検査します。強いランダム値を指定してください。未設定または空文字の場合、JupyterLab を起動せずエラーにします。test・simulator の実行や image build には token は不要です。起動ログのURLにはtokenが含まれます。
 通常Composeの既定は `JUPYTER_HOST=127.0.0.1` で、localhostだけへportをbindします。Windows/WSL host accessが必要な場合は`compose.host.yaml`を併用できますが、host-networkではJupyterが全interfaceへbindします。LANまたはhost-networkで公開する場合は、tokenだけに依存せずTLS終端済みreverse proxyの背後で運用してください。
 
-## 条件を変えて実行する
+## NAV Cut Angle
+
+JupyterLab で [nav_intercept.ipynb](../notebooks/nav_intercept.ipynb) を開き、最初のコードセルだけを編集して `Run > Run All Cells` を実行します。始点・終点・現在地は（緯度, 経度）の順に度で入力し、TAS と風速は kt、気象風向 FROM は真方位で指定します。
+
+基準レグの始点から終点を見て、現在地が左側なら `cut_angle_deg` を正、右側なら負に設定します。初期値の +30° は TC から時計回りに 30° の対地航跡を表します。終点の先まで許可するときは `extend_course = True` にします。延長区間は破線です。
+
+風速だけを 0 kt に変えて再実行すると、合流点と距離は変わらず、TH と Track が一致します。図と計算結果はセル内に表示し、ファイルは出力しません。架空の例による検算用で、実運航の判断には使用できません。
+
+## Spiral Descent の条件を変えて実行する
 
 Notebook の `### 2. 初期状態・風・明示的な仮定を入力する` が主な編集箇所です。
 
@@ -90,6 +98,7 @@ Docker container 内の `/workspace/notebooks` はホストの `notebooks/`、`/
 | `notebooks/spiral_descent_walkthrough.ipynb` | 入力セル、説明、保存したセル出力 | 対象 |
 | `notebooks/miyazaki_traffic_patterns.ipynb` | RJFM master data、4 pattern、KML 出力 | 対象 |
 | `notebooks/kyushu_traffic_patterns.ipynb` | 九州8空港の選択、4場周と独立Circle / 270、可視化、KML / KMZ 出力 | 対象 |
+| `notebooks/nav_intercept.ipynb` | 共通の NAV 入力、合流計算、平面図 | 対象 |
 | `artifacts/guided-trajectory.csv` | 1 state 1 row の時系列、単位付き列、evidence | 対象外 |
 | `artifacts/guided-trajectory.kml` | 風の影響を受けた Trajectory | 対象外 |
 | `artifacts/guided-reference-path.kml` | 風と独立した Reference Path | 対象外 |

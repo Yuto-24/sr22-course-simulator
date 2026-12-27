@@ -4,6 +4,7 @@ Read [the workflow](README.md) before adding or applying lessons. Search by the 
 
 ## Existing canonical sources
 - [Local ReferencePath guidance](../modeling.md#local-guidance-at-a-referencepath-sample) documents when ENU roundoff makes short chords unreliable. See [the forward and reverse threshold regression](../../tests/test_path_guidance.py) for PR #23. The tolerance applies only to sample selection in guidance.
+- [NAV geometry and wind](../modeling.md#14-nav-calculations) — Use one ENU origin for the reference leg, intercept and plot. Reprojecting the cut from its own start changes the eastward scale. See the [oblique and shallow-angle regression cases](../../tests/test_nav_intercept.py) before changing endpoint tolerances.
 
 ## Reusable entries
 
