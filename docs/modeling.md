@@ -336,9 +336,16 @@ start. Both points and the plot use the leg start as the common ENU origin.
 Recomputing a separate leg from the cut start would change the mean latitude
 in the geographic helper and therefore the eastward scale.
 
-The cut must advance a positive distance. Positions within 1e−6 m of the
-course count as already on it. The same tolerance snaps intersections to
-either endpoint. The segment includes both endpoints. Only
+The cut must advance a positive distance. Positions within 1 µm of the
+course count as already on it. Near either endpoint, dividing a small
+cross-track error by sin(θ) can move the computed station across the boundary.
+We allow 20 nm (nanometres) of coordinate roundoff divided by |sin(θ)|,
+with a floor of 1 µm and a cap of 0.25 mm. Within that tolerance the point
+snaps to the endpoint and distance is measured to it in the same ENU frame.
+This numerical allowance is not a navigation accuracy claim. Very shallow
+intersections remain sensitive to input precision beyond the cap.
+
+The segment includes both endpoints. Only
 `extend_course=True` permits an intercept past the end, never before the start.
 The local training-area approximation still applies.
 

@@ -128,6 +128,26 @@ class InterceptTests(unittest.TestCase):
         self.assertEqual(cut.intercept, self.leg.end)
         self.assertAlmostEqual(cut.distance_m, 2000, delta=1e-6)
 
+    def test_nearly_parallel_cuts_snap_to_both_endpoints_but_reject_one_mm_outside(self):
+        self.leg = NavLeg(self.origin, self.point(0, 10000))
+        for degrees in (0.01, -0.01, 179.99, -179.99):
+            angle = math.radians(degrees)
+            east = -2000 * math.sin(angle)
+            for station, endpoint, outside in (
+                (0, self.origin, -0.001),
+                (self.leg.distance_m, self.leg.end, 0.001),
+            ):
+                with self.subTest(angle=degrees, station=station):
+                    north = station - 2000 * math.cos(angle)
+                    cut = self.solve(east, north, degrees)
+                    self.assertEqual(cut.intercept, endpoint)
+                    self.assertAlmostEqual(cut.distance_m, 2000)
+                    self.assertAlmostEqual(cut.ete_s, 40)
+                    with self.assertRaises(ValidationError):
+                        self.solve(east, north + outside, degrees)
+                    inside = self.solve(east, north - outside, degrees)
+                    self.assertNotEqual(inside.intercept, endpoint)
+
     def test_invalid_parallel_and_outward_cuts(self):
         for angle in (0, 180, -180, 360, 1e-12, math.nan, math.inf, -math.inf):
             with self.subTest(angle=angle), self.assertRaises(ValidationError):

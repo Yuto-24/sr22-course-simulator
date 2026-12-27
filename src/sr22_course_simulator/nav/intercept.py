@@ -15,8 +15,10 @@ from sr22_course_simulator.nav.wind_triangle import (
     solve_heading_for_ground_track,
 )
 
-# Allow for a latitude/longitude round trip at segment boundaries.
+# Allow for round trips through degree conversions and longitude wrapping.
+_COORDINATE_ROUNDOFF_M = 2e-8
 _POSITION_TOLERANCE_M = 1e-6
+_MAX_ENDPOINT_TOLERANCE_M = 0.00025
 
 
 @dataclass(frozen=True, slots=True)
@@ -74,14 +76,22 @@ def solve_intercept(
         raise ValidationError("intercept is behind the cut start")
 
     station = along + distance * math.cos(cut_angle_rad)
-    if station < -_POSITION_TOLERANCE_M:
+    # The lateral coordinate error is amplified by division by sin(angle).
+    # Bound the allowance so nearly parallel cuts cannot absorb a 1 mm miss.
+    tolerance = min(
+        _MAX_ENDPOINT_TOLERANCE_M,
+        max(_POSITION_TOLERANCE_M, _COORDINATE_ROUNDOFF_M / abs(lateral)),
+    )
+    if station < -tolerance:
         raise ValidationError("intercept precedes the reference leg start")
-    if not extend_course and station > reference_leg.distance_m + _POSITION_TOLERANCE_M:
+    if not extend_course and station > reference_leg.distance_m + tolerance:
         raise ValidationError("intercept is beyond the reference leg end")
-    if abs(station) <= _POSITION_TOLERANCE_M:
+    if abs(station) <= tolerance:
         intercept = origin
-    elif abs(station - reference_leg.distance_m) <= _POSITION_TOLERANCE_M:
+        distance = math.hypot(east, north)
+    elif abs(station - reference_leg.distance_m) <= tolerance:
         intercept = reference_leg.end
+        distance = math.hypot(east - leg_east, north - leg_north)
     else:
         fraction = station / reference_leg.distance_m
         x, y = fraction * leg_east, fraction * leg_north
