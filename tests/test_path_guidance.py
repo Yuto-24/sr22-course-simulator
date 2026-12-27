@@ -9,7 +9,7 @@ from sr22_course_simulator.errors import UnsupportedModelError, ValidationError
 from sr22_course_simulator.examples.miyazaki_traffic_patterns import (
     build_rjfm_traffic_pattern_components,
 )
-from sr22_course_simulator.geometry import enu_displacement
+from sr22_course_simulator.geometry import displace_position, enu_displacement
 from sr22_course_simulator.guidance import path_track_true_rad, solve_path_guidance
 from sr22_course_simulator.path import PathPoint, PolylineReferencePath, PylonSpiralPath
 from sr22_course_simulator.provenance import EvidenceKind
@@ -58,6 +58,24 @@ class PathGuidanceTests(unittest.TestCase):
         for index in (-1, 2, True, 0.5):
             with self.subTest(index=index), self.assertRaises(ValidationError):
                 path_track_true_rad(path, index)
+
+    def test_chords_near_coordinate_precision_in_both_directions(self) -> None:
+        start = GeoPosition(31, 131)
+        point = PathPoint(start, 100)
+        for distance in (1e-9, 1e-8, 0.999e-3, 1.001e-3):
+            with self.subTest(distance=distance):
+                offset = distance / math.sqrt(2)
+                near = PathPoint(displace_position(start, east_m=offset, north_m=offset), 100)
+                east = PathPoint(displace_position(start, east_m=100, north_m=0), 100)
+                forward = PolylineReferencePath("out", (point, near, east))
+                reverse = PolylineReferencePath("back", (east, near, point))
+                expected = math.pi / 2 if distance < 0.001 else math.pi / 4
+                self.assertAlmostEqual(path_track_true_rad(forward, 0), expected, delta=1e-5)
+                self.assertAlmostEqual(path_track_true_rad(reverse, 2), expected + math.pi, delta=1e-5)
+        nearby = displace_position(start, east_m=0, north_m=0.0005)
+        tiny = PolylineReferencePath("tiny", (point, PathPoint(nearby, 100)))
+        with self.assertRaises(ValidationError):
+            path_track_true_rad(tiny, 0)
 
     def test_northbound_winds_from_both_sides_ahead_and_behind(self) -> None:
         path = PolylineReferencePath("north", (ORIGIN, NORTH))

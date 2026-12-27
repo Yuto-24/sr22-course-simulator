@@ -3,7 +3,7 @@
 Read [the workflow](README.md) before adding or applying lessons. Search by the task, affected paths, tool, or error; inspect applicability before reuse.
 
 ## Existing canonical sources
-No specialized source is indexed yet. Search existing project documentation before creating a duplicate.
+- [Local ReferencePath guidance](../modeling.md#local-guidance-at-a-referencepath-sample) documents when ENU roundoff makes short chords unreliable. See [the forward and reverse threshold regression](../../tests/test_path_guidance.py) for PR #23. The tolerance applies only to sample selection in guidance.
 
 ## Reusable entries
 

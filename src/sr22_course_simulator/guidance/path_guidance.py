@@ -12,13 +12,18 @@ from sr22_course_simulator.path.reference import PathPoint, PolylineReferencePat
 from sr22_course_simulator.provenance import EvidenceKind
 
 
+# Longitude wrapping and ENU round trips can introduce several nanometres
+# of noise. At 1 mm, 10 nm of transverse error changes track by ~1e-5 rad.
+_MIN_CHORD_M = 0.001
+
+
 def path_track_true_rad(
     path: PolylineReferencePath | PylonSpiralPath, sample_index: int,
 ) -> float:
     """Return the local True Track at a zero-based sample in traversal order.
 
     Use the outgoing polyline segment, or the incoming segment at the end.
-    Skip horizontally coincident samples, including altitude-only changes.
+    Skip samples within 1 mm horizontally, including altitude-only changes.
     """
     if not isinstance(path, (PolylineReferencePath, PylonSpiralPath)):
         raise ValidationError("path guidance requires a polyline or pylon spiral")
@@ -34,13 +39,13 @@ def path_track_true_rad(
 
     for index in range(sample_index + 1, len(points)):
         following = points[index].position
-        if distance_m(position, following) > 0.0:
+        if distance_m(position, following) > _MIN_CHORD_M:
             return NavLeg(position, following).course_true_rad
     for index in range(sample_index - 1, -1, -1):
         previous = points[index].position
-        if distance_m(previous, position) > 0.0:
+        if distance_m(previous, position) > _MIN_CHORD_M:
             return NavLeg(previous, position).course_true_rad
-    raise ValidationError("a path with no horizontal displacement has no track")
+    raise ValidationError("no track defined within 1 mm of all other samples")
 
 
 @dataclass(frozen=True, slots=True)

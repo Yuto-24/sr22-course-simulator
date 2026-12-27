@@ -291,7 +291,8 @@ A path-following solver computes inputs that make Trajectory track Reference Pat
 
 `path_track_true_rad(path, sample_index)` returns the desired horizontal ground direction clockwise from True North in radians. The zero-based index selects a particular visit to a point, even where the path crosses itself.
 
-- For a `PolylineReferencePath`, use the outgoing chord in local ENU. Skip horizontally coincident samples, regardless of altitude or label. If no distinct point follows, use the last incoming chord in its forward direction. This also applies to sampled traffic-pattern, Circle and 270 components. The final sample never wraps to the first.
+- For a `PolylineReferencePath`, use the outgoing chord in local ENU. If no distinct point follows, use the last incoming chord in its forward direction. This also applies to sampled traffic-pattern, Circle and 270 components. The final sample never wraps to the first.
+- In either direction, skip samples within 1 mm horizontally of the query, regardless of altitude or label. This guidance-only tolerance limits sensitivity to coordinate rounding. For example, a 10 nm transverse error on a 1 mm chord changes its bearing by about 0.00057°. The stored points and NAV leg definition are unchanged.
 - For a `PylonSpiralPath`, use the tangent from `path.project(point.position)` in the direction of the sweep.
 - Invalid indices and paths without a defined horizontal direction raise `ValidationError`.
 
