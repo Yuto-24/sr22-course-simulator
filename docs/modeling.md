@@ -287,6 +287,37 @@ Never conflate these objects.
 
 A path-following solver computes inputs that make Trajectory track Reference Path, but both remain separately visible/exportable.
 
+### Local guidance at a ReferencePath sample
+
+`path_track_true_rad(path, sample_index)` returns the desired horizontal ground direction clockwise from True North in radians. The zero-based index selects a particular visit to a point, even where the path crosses itself.
+
+- For a `PolylineReferencePath`, use the outgoing chord in local ENU. If no distinct point follows, use the last incoming chord in its forward direction. This also applies to sampled traffic-pattern, Circle and 270 components. The final sample never wraps to the first.
+- In either direction, skip samples within 1 mm horizontally of the query, regardless of altitude or label. This guidance-only tolerance limits sensitivity to coordinate rounding. For example, a 10 nm transverse error on a 1 mm chord changes its bearing by about 0.00057°. The stored points and NAV leg definition are unchanged.
+- For a `PylonSpiralPath`, use the tangent from `path.project(point.position)` in the direction of the sweep.
+- Invalid indices and paths without a defined horizontal direction raise `ValidationError`.
+
+```python
+from sr22_course_simulator.environment import WindVector
+from sr22_course_simulator.examples.miyazaki_traffic_patterns import (
+    build_rjfm_traffic_pattern_components,
+)
+from sr22_course_simulator.guidance import path_track_true_rad, solve_path_guidance
+
+paths = build_rjfm_traffic_pattern_components()
+circle = next(p for p in paths if p.name == "RJFM RWY09 LEFT Before Downwind Circle")
+index = len(circle.points()) // 2
+track = path_track_true_rad(circle, index)
+for wind in (WindVector(0, 0), WindVector(10, -5)):
+    result = solve_path_guidance(circle, index, true_airspeed_mps=50, wind=wind)
+    triangle = result.triangle
+    assert triangle.desired_track_true_rad == track
+    print(track, triangle.wca_rad, triangle.required_heading_true_rad, triangle.ground_speed_mps)
+```
+
+The caller supplies horizontal TAS and a wind vector in m/s at the selected sample. The shared NAV wind triangle uses the east and north components. WCA is positive to the right of Track. The required True Heading and GS change with wind. An infeasible track raises `UnsupportedModelError`.
+
+`result.point` is the original sample. The geometry retains `result.path.evidence` and `result.path.citation`. The derived track and wind correction have `result.calculation_evidence` of `physics_derived`. These instantaneous targets do not command Bank, Pitch or Power, model aircraft response, or produce a time-indexed `Trajectory`.
+
 ## 14. NAV calculations
 
 NAV calculations should use the same vector/wind conventions as simulation.

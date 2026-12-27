@@ -478,13 +478,14 @@ maneuver       source-semantic ManeuverSpec and separate AdvisoryReference
 airport        AirportSpec / RunwaySpec, DMS parsing and RWY Center Point
 data/airports  eight canonical AIP JSON records (RJFC/RJFG/RJFK/RJFM/RJFO/RJFS/RJFT/RJFU), shared loader, and task-provided Short Downwind transcription
 path           wind-independent pylon, polyline, traffic-pattern and Short Downwind geometry
-guidance       wind triangle and bounded Spiral Descent guidance
+nav            straight legs and the shared horizontal wind triangle
+guidance       local ReferencePath targets and bounded Spiral Descent guidance
 simulation     analytical mechanics, termination, forward integrator, Trajectory
 export         single/multi-placemark KML for ReferencePath and Trajectory
 plotting       optional object-based 2D/altitude/3D views
 ```
 
-There are intentionally no empty `nav`, forecast-weather, sideslip, Rudder, Gear-dynamics or 6-DoF modules.
+There are intentionally no empty forecast-weather, sideslip, Rudder, Gear-dynamics or 6-DoF modules.
 
 ### 9.1 Forward versus guided entry points
 
