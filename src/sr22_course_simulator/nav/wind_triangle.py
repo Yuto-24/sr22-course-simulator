@@ -24,6 +24,12 @@ class WindCorrectionSolution:
         """Signed turn from desired track to required heading, positive right."""
         return signed_angle_difference_rad(self.required_heading_true_rad, self.desired_track_true_rad)
 
+    def time_for_distance_s(self, distance_m: float) -> float:
+        """Return flight time in seconds along this ground track at constant GS."""
+        if not math.isfinite(distance_m) or distance_m < 0:
+            raise ValidationError("ground distance must be finite and non-negative")
+        return distance_m / self.ground_speed_mps
+
 
 def solve_heading_for_ground_track(
     *,

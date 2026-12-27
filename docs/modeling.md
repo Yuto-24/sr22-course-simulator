@@ -324,23 +324,36 @@ NAV calculations should use the same vector/wind conventions as simulation.
 
 For cut-angle/intercept work, define Cut Angle geometrically with respect to desired **ground track / reference course** unless a governing source explicitly defines another convention.
 
-With wind present:
+`nav.solve_intercept` measures signed Cut Angle θ clockwise from the reference
+leg's True Course to the desired cut ground track. The allowed range is
+−π < θ < π radians. Positive cuts approach from the left, negative from the
+right. An absolute sine of 1e−12 or less is treated as parallel.
 
-1. define the desired cut/intercept ground track;
-2. solve required heading from wind triangle;
-3. determine GS;
-4. solve intercept geometry and time.
+Project the cut start onto the reference leg's forward and right axes to get
+distances `along` and `right` in metres. The cut distance is
+`d = −right / sin(θ)`. The intercept lies at `along + d cos(θ)` from the leg
+start. Both points and the plot use the leg start as the common ENU origin.
+Recomputing a separate leg from the cut start would change the mean latitude
+in the geographic helper and therefore the eastward scale.
 
-The NAV layer should eventually provide:
+The cut must advance a positive distance. Positions within 1 µm of the
+course count as already on it. Near either endpoint, dividing a small
+cross-track error by sin(θ) can move the computed station across the boundary.
+We allow 20 nm (nanometres) of coordinate roundoff divided by |sin(θ)|,
+with a floor of 1 µm and a cap of 0.25 mm. Within that tolerance the point
+snaps to the endpoint and distance is measured to it in the same ENU frame.
+This numerical allowance is not a navigation accuracy claim. Very shallow
+intersections remain sensitive to input precision beyond the cap.
 
-- desired course / track;
-- WCA;
-- required heading;
-- GS;
-- cut/intercept course;
-- intercept point;
-- cut flight time;
-- gain/loss time where required.
+The segment includes both endpoints. Only
+`extend_course=True` permits an intercept past the end, never before the start.
+The local training-area approximation still applies.
+
+After solving geometry, the shared wind triangle gives WCA, True Heading
+and GS for the cut track. Straight flight time is `d / GS`. This analytical
+model excludes turn dynamics and gain/loss comparisons.
+See the [API example](../README.md#nav-cut-angle) and
+[Notebook workflow](notebook-workflow.md#nav-cut-angle).
 
 ## 15. Model fidelity metadata
 
